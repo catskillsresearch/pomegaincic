@@ -71,12 +71,12 @@ structure SetTheory where
   emptyAx : ∀ z : V, ¬ mem z empty
 
   -- S4 Infinity
-  omega0   : V
-  infOmega : mem empty omega0 ∧ ∀ y, mem y omega0 → mem (succ y) omega0
+  ω0   : V
+  infω : mem empty ω0 ∧ ∀ y, mem y ω0 → mem (succ y) ω0
 
   -- S6 Power Set — only 𝒫(ω₀)
-  powOmega   : V
-  powOmegaAx : ∀ y : V, mem y powOmega ↔ (∀ z, mem z y → mem z omega0)
+  powω   : V
+  powωAx : ∀ y : V, mem y powω ↔ (∀ z, mem z y → mem z ω0)
 
 namespace SetTheory
 variable (T : SetTheory)
@@ -86,8 +86,8 @@ def sub (x y : T.V) : Prop := ∀ z, T.mem z x → T.mem z y
 def isInductive (I : T.V) : Prop :=
   T.mem T.empty I ∧ ∀ y, T.mem y I → T.mem (T.succ y) I
 
-def omega : T.V :=
-  T.sep (fun z => ∀ I, T.sub I T.omega0 → T.isInductive I → T.mem z I) T.omega0
+def ω : T.V :=
+  T.sep (fun z => ∀ I, T.sub I T.ω0 → T.isInductive I → T.mem z I) T.ω0
 
 end SetTheory
 
@@ -130,7 +130,57 @@ def compact (K : D → Prop) : Prop :=
 def continuous (f : D → D) : Prop :=
   ∀ U, T.isOpen U → T.isOpen (fun x => U (f x))
 
+/-- Continuity of a map between (possibly different) spaces. -/
+def continuousTo {E : Type} (S : TopologicalSpace E) (f : D → E) : Prop :=
+  ∀ U, S.isOpen U → T.isOpen (fun x => U (f x))
+
 end TopologicalSpace
+
+/- ----------------------------------------------------------------
+   Continuous maps `[A → B]` and continuous retractions `A ◃ B`.
+
+   `[ _ → _ ]` is parsed by a dedicated production so it does not
+   collide with Lean's list brackets `[…]` or instance binders.
+   ---------------------------------------------------------------- -/
+
+/-- A type equipped with a topology, used to interpret `[A → B]`. -/
+class Space (D : Type) where
+  topology : TopologicalSpace D
+
+/-- Continuous maps from `A` to `B`. -/
+structure ContFun (A B : Type) [Space A] [Space B] where
+  toFun : A → B
+  isContinuous :
+    (Space.topology (D := A)).continuousTo (Space.topology (D := B)) toFun
+
+syntax:max "[" term " → " term "]" : term
+
+macro_rules
+  | `([ $A → $B ]) => `(ContFun $A $B)
+
+@[app_unexpander ContFun]
+def unexpandContFun : Lean.PrettyPrinter.Unexpander
+  | `($_ $A $B) => `([ $A → $B ])
+  | _ => throw ()
+
+theorem ContFun.ext {A B : Type} [Space A] [Space B] {f g : [A → B]}
+    (h : ∀ x, f.toFun x = g.toFun x) : f = g := by
+  cases f with
+  | mk f hf =>
+    cases g with
+    | mk g hg =>
+      cases funext h
+      rfl
+
+/-- `A` is a continuous retract of `B`: continuous `s : A → B` and
+    `r : B → A` with `r ∘ s = id`. -/
+def IsContinuousRetract (A B : Type) [Space A] [Space B] : Prop :=
+  ∃ (s : A → B) (r : B → A),
+    (Space.topology (D := A)).continuousTo (Space.topology (D := B)) s ∧
+    (Space.topology (D := B)).continuousTo (Space.topology (D := A)) r ∧
+    ∀ x, r (s x) = x
+
+infix:50 " ◃ " => IsContinuousRetract
 
 
 /- ----------------------------------------------------------------
@@ -142,7 +192,7 @@ end TopologicalSpace
    Scott's pairing and the graph/fun combinators of Theorem 1.2.
    ---------------------------------------------------------------- -/
 
-structure POmegaFoundations (D : Type) extends TopologicalSpace D where
+structure PωFoundations (D : Type) extends TopologicalSpace D where
   t0 : ∀ x y : D, (∀ U, isOpen U → (U x ↔ U y)) → x = y
 
   /-- Scott 1976, §1: the finite elements `e n`. -/
@@ -414,11 +464,11 @@ theorem exists_pairCode (k : Nat) : ∃ n m, pairCode n m = k := by
    ---------------------------------------------------------------- -/
 
 /-- **Scott 1976, §1.** `Pω = {x | x ⊆ ω}`, as predicates on `Nat`. -/
-abbrev Pomega := Nat → Prop
+abbrev Pω := Nat → Prop
 
-def Subset (x y : Pomega) : Prop := ∀ k, x k → y k
+def Subset (x y : Pω) : Prop := ∀ k, x k → y k
 
-theorem pomega_ext {x y : Pomega} (h : ∀ k, x k ↔ y k) : x = y :=
+theorem pω_ext {x y : Pω} (h : ∀ k, x k ↔ y k) : x = y :=
   funext fun k => propext (h k)
 
 theorem subset_e_self (n : Nat) : Subset (e n) (e n) := fun _ h => h
@@ -431,14 +481,14 @@ theorem subset_e_or_right (n m : Nat) : Subset (e m) (e (n ||| m)) := by
   intro k hk
   exact (e_or n m k).mpr (Or.inr hk)
 
-theorem e_or_of_subset {n m : Nat} {x : Pomega}
+theorem e_or_of_subset {n m : Nat} {x : Pω}
     (hn : Subset (e n) x) (hm : Subset (e m) x) : Subset (e (n ||| m)) x := by
   intro k hk
   cases (e_or n m k).mp hk with
   | inl h => exact hn k h
   | inr h => exact hm k h
 
-theorem exists_e_mem {x : Pomega} {k : Nat} (hk : x k) :
+theorem exists_e_mem {x : Pω} {k : Nat} (hk : x k) :
     ∃ n, Subset (e n) x ∧ e n k :=
   ⟨2 ^ k,
     fun i hi => by
@@ -447,18 +497,18 @@ theorem exists_e_mem {x : Pomega} {k : Nat} (hk : x k) :
     (e_pow2 k k).mpr rfl⟩
 
 /-- **Scott 1976, §1.** A basic neighbourhood is `{x | e n ⊆ x}`. -/
-def basicNhhd (n : Nat) : Pomega → Prop := fun x => Subset (e n) x
+def basicNhhd (n : Nat) : Pω → Prop := fun x => Subset (e n) x
 
 /-- Open = finite character: `x ∈ U` iff some finite `e n ⊆ x` is already in `U`. -/
-def IsScottOpen (U : Pomega → Prop) : Prop :=
+def IsScottOpen (U : Pω → Prop) : Prop :=
   ∀ x, U x → ∃ n, Subset (e n) x ∧ ∀ y, Subset (e n) y → U y
 
 theorem isScottOpen_basic (n : Nat) : IsScottOpen (basicNhhd n) := by
   intro x hx
   exact ⟨n, hx, fun _ hy => hy⟩
 
-theorem isScottOpen_isUpper {U : Pomega → Prop} (hU : IsScottOpen U)
-    {x y : Pomega} (hx : U x) (hxy : Subset x y) : U y := by
+theorem isScottOpen_isUpper {U : Pω → Prop} (hU : IsScottOpen U)
+    {x y : Pω} (hx : U x) (hxy : Subset x y) : U y := by
   obtain ⟨n, hn, hsub⟩ := hU x hx
   exact hsub y (fun k hk => hxy k (hn k hk))
 
@@ -471,7 +521,7 @@ theorem memOpen_isScottOpen (k : Nat) : IsScottOpen (fun z => z k) := by
   · intro w hw
     exact hw k ((e_pow2 k k).mpr rfl)
 
-def pomegaTop : TopologicalSpace Pomega where
+def pωTop : TopologicalSpace Pω where
   isOpen := IsScottOpen
   openEmpty := by
     intro x hx
@@ -493,34 +543,37 @@ def pomegaTop : TopologicalSpace Pomega where
     exact ⟨hnU y (fun k hk => hy k (subset_e_or_left n m k hk)),
            hmW y (fun k hk => hy k (subset_e_or_right n m k hk))⟩
 
+instance : Space Pω where
+  topology := pωTop
+
 /-- On `Pω` the specialization order is inclusion. -/
-theorem pomega_leq_iff_subset (x y : Pomega) : pomegaTop.leq x y ↔ Subset x y := by
+theorem pω_leq_iff_subset (x y : Pω) : pωTop.leq x y ↔ Subset x y := by
   constructor
   · intro h k hk
     exact h (fun z => z k) (memOpen_isScottOpen k) hk
   · intro h U hU hx
     exact isScottOpen_isUpper hU hx h
 
-theorem continuous_monotone {f : Pomega → Pomega}
-    (hf : pomegaTop.continuous f) {x y : Pomega} (hxy : Subset x y) :
+theorem continuous_monotone {f : Pω → Pω}
+    (hf : pωTop.continuous f) {x y : Pω} (hxy : Subset x y) :
     Subset (f x) (f y) := by
   intro k hk
   have hpre : IsScottOpen (fun z => f z k) := hf (fun z => z k) (memOpen_isScottOpen k)
   exact isScottOpen_isUpper hpre hk hxy
 
 /-- **Scott 1976, §1.** `f` is continuous iff `f(x) = ⋃ {f(e n) | e n ⊆ x}`. -/
-def IsScottContinuous (f : Pomega → Pomega) : Prop :=
+def IsScottContinuous (f : Pω → Pω) : Prop :=
   ∀ x m, f x m ↔ ∃ n, Subset (e n) x ∧ f (e n) m
 
-theorem scottContinuous_monotone {f : Pomega → Pomega}
-    (hf : IsScottContinuous f) {x y : Pomega} (h : Subset x y) :
+theorem scottContinuous_monotone {f : Pω → Pω}
+    (hf : IsScottContinuous f) {x y : Pω} (h : Subset x y) :
     Subset (f x) (f y) := by
   intro m hm
   obtain ⟨n, hn, hmn⟩ := (hf x m).mp hm
   exact (hf y m).mpr ⟨n, fun k hk => h k (hn k hk), hmn⟩
 
-theorem isScottContinuous_of_continuous {f : Pomega → Pomega}
-    (hf : pomegaTop.continuous f) : IsScottContinuous f := by
+theorem isScottContinuous_of_continuous {f : Pω → Pω}
+    (hf : pωTop.continuous f) : IsScottContinuous f := by
   intro x m
   constructor
   · intro hm
@@ -533,8 +586,8 @@ theorem isScottContinuous_of_continuous {f : Pomega → Pomega}
 /-- Finite covering: bits of `e m` below `B` that land in `f x` are realized
     together at a single finite approximation of `x`. The goal is a `Prop`,
     so existential witnesses may be combined without Choice. -/
-theorem exists_e_cover_below {f : Pomega → Pomega} (hf : IsScottContinuous f)
-    {x : Pomega} (m B : Nat)
+theorem exists_e_cover_below {f : Pω → Pω} (hf : IsScottContinuous f)
+    {x : Pω} (m B : Nat)
     (h : ∀ k, k < B → e m k → f x k) :
     ∃ n, Subset (e n) x ∧ ∀ k, k < B → e m k → f (e n) k := by
   induction B with
@@ -563,8 +616,8 @@ theorem exists_e_cover_below {f : Pomega → Pomega} (hf : IsScottContinuous f)
         subst heq
         exact (hbit hkm).elim
 
-theorem exists_e_cover_finite {f : Pomega → Pomega} (hf : IsScottContinuous f)
-    {x : Pomega} {m : Nat} (hm : Subset (e m) (f x)) :
+theorem exists_e_cover_finite {f : Pω → Pω} (hf : IsScottContinuous f)
+    {x : Pω} {m : Nat} (hm : Subset (e m) (f x)) :
     ∃ n, Subset (e n) x ∧ Subset (e m) (f (e n)) := by
   obtain ⟨n, hn, hcov⟩ := exists_e_cover_below hf m m
     (fun k hk hbit => hm k hbit)
@@ -572,8 +625,8 @@ theorem exists_e_cover_finite {f : Pomega → Pomega} (hf : IsScottContinuous f)
   intro k hbit
   exact hcov k (mem_e_lt hbit) hbit
 
-theorem continuous_of_isScottContinuous {f : Pomega → Pomega}
-    (hf : IsScottContinuous f) : pomegaTop.continuous f := by
+theorem continuous_of_isScottContinuous {f : Pω → Pω}
+    (hf : IsScottContinuous f) : pωTop.continuous f := by
   intro U hU x hx
   obtain ⟨m, hm, hUsub⟩ := hU (f x) hx
   obtain ⟨n, hn, hmn⟩ := exists_e_cover_finite hf hm
@@ -583,7 +636,7 @@ theorem continuous_of_isScottContinuous {f : Pomega → Pomega}
   exact hUsub (f y) (fun k hk => this k (hmn k hk))
 
 /-- **Scott 1976, Theorem 1.1 (characterization), membership form.** -/
-theorem theorem_1_1 (f : Pomega → Pomega) :
+theorem theorem_1_1 (f : Pω → Pω) :
     IsScottContinuous f ↔
       ∀ x m, Subset (e m) (f x) ↔ ∃ n, Subset (e n) x ∧ Subset (e m) (f (e n)) := by
   constructor
@@ -609,8 +662,8 @@ theorem theorem_1_1 (f : Pomega → Pomega) :
       have : Subset (e (2 ^ m)) (f x) := (h x (2 ^ m)).mpr ⟨n, hn, this⟩
       exact this m ((e_pow2 m m).mpr rfl)
 
-theorem scottContinuous_iff_continuous (f : Pomega → Pomega) :
-    IsScottContinuous f ↔ pomegaTop.continuous f :=
+theorem scottContinuous_iff_continuous (f : Pω → Pω) :
+    IsScottContinuous f ↔ pωTop.continuous f :=
   ⟨continuous_of_isScottContinuous, isScottContinuous_of_continuous⟩
 
 
@@ -619,20 +672,20 @@ theorem scottContinuous_iff_continuous (f : Pomega → Pomega) :
    ---------------------------------------------------------------- -/
 
 /-- **Scott 1976, §1.** `graph(f) = {(n, m) | m ∈ f(e n)}`. -/
-def graph (f : Pomega → Pomega) : Pomega :=
+def graph (f : Pω → Pω) : Pω :=
   fun p => ∃ n m, p = pairCode n m ∧ f (e n) m
 
 /-- **Scott 1976, §1 / Table 2.** `fun(u)(x) = {m | ∃ e n ⊆ x. (n, m) ∈ u}`. -/
-def funOf (u : Pomega) (x : Pomega) : Pomega :=
+def funOf (u : Pω) (x : Pω) : Pω :=
   fun m => ∃ n, Subset (e n) x ∧ u (pairCode n m)
 
-theorem mem_graph {f : Pomega → Pomega} {p : Nat} :
+theorem mem_graph {f : Pω → Pω} {p : Nat} :
     graph f p ↔ ∃ n m, p = pairCode n m ∧ f (e n) m := Iff.rfl
 
-theorem mem_funOf {u x : Pomega} {m : Nat} :
+theorem mem_funOf {u x : Pω} {m : Nat} :
     funOf u x m ↔ ∃ n, Subset (e n) x ∧ u (pairCode n m) := Iff.rfl
 
-theorem funOf_isScottContinuous (u : Pomega) : IsScottContinuous (funOf u) := by
+theorem funOf_isScottContinuous (u : Pω) : IsScottContinuous (funOf u) := by
   intro x m
   constructor
   · intro ⟨n, hn, hp⟩
@@ -640,11 +693,17 @@ theorem funOf_isScottContinuous (u : Pomega) : IsScottContinuous (funOf u) := by
   · intro ⟨n, hn, ⟨k, hk, hp⟩⟩
     exact ⟨k, fun i hi => hn i (hk i hi), hp⟩
 
+theorem funOf_monotone_left {u v : Pω} (h : Subset u v) (x : Pω) :
+    Subset (funOf u x) (funOf v x) := by
+  intro m hm
+  obtain ⟨n, hn, hp⟩ := hm
+  exact ⟨n, hn, h _ hp⟩
+
 /-- **Scott 1976, Theorem 1.2 (i).** `fun(graph(f)) = f` when `f` is continuous. -/
-theorem theorem_1_2_i {f : Pomega → Pomega} (hf : IsScottContinuous f) :
+theorem theorem_1_2_i {f : Pω → Pω} (hf : IsScottContinuous f) :
     ∀ x, funOf (graph f) x = f x := by
   intro x
-  apply pomega_ext
+  apply pω_ext
   intro m
   constructor
   · intro ⟨n, hn, hp⟩
@@ -656,17 +715,17 @@ theorem theorem_1_2_i {f : Pomega → Pomega} (hf : IsScottContinuous f) :
     exact ⟨n, hn, ⟨n, m, rfl, hmn⟩⟩
 
 /-- **Scott 1976, Theorem 1.2 (ii).** `u ⊆ graph(fun(u))`. -/
-theorem theorem_1_2_ii (u : Pomega) : Subset u (graph (funOf u)) := by
+theorem theorem_1_2_ii (u : Pω) : Subset u (graph (funOf u)) := by
   intro p hp
   obtain ⟨n, m, rfl⟩ := exists_pairCode p
   exact ⟨n, m, rfl, ⟨n, subset_e_self n, hp⟩⟩
 
 /-- Downward closure in the finite-set argument: the graphs. -/
-def IsGraph (u : Pomega) : Prop :=
+def IsGraph (u : Pω) : Prop :=
   ∀ ⦃k m n⦄, u (pairCode k m) → Subset (e k) (e n) → u (pairCode n m)
 
 /-- **Scott 1976, Theorem 1.2 (iii).** -/
-theorem theorem_1_2_iii (u : Pomega) :
+theorem theorem_1_2_iii (u : Pω) :
     (∀ p, graph (funOf u) p ↔ u p) ↔ IsGraph u := by
   constructor
   · intro heq k m n hkm hkn
@@ -687,18 +746,18 @@ theorem theorem_1_2_iii (u : Pomega) :
       exact theorem_1_2_ii u p hp
 
 /-- Abstraction: `λ x. τ` as a graph (Table 2). -/
-def lam (τ : Pomega → Pomega) : Pomega := graph τ
+def lam (τ : Pω → Pω) : Pω := graph τ
 
 /-- **Scott 1976, (β) for continuous `τ`.** `(λ x. τ)(y) = τ[y/x]`. -/
-theorem beta {τ : Pomega → Pomega} (hτ : IsScottContinuous τ) (y : Pomega) :
+theorem beta {τ : Pω → Pω} (hτ : IsScottContinuous τ) (y : Pω) :
     funOf (lam τ) y = τ y :=
   theorem_1_2_i hτ y
 
 /-- The graph retraction `u ↦ graph(fun(u))`. -/
-def retractFun (u : Pomega) : Pomega := graph (funOf u)
+def retractFun (u : Pω) : Pω := graph (funOf u)
 
-theorem retractFun_idem (u : Pomega) : retractFun (retractFun u) = retractFun u := by
-  apply pomega_ext
+theorem retractFun_idem (u : Pω) : retractFun (retractFun u) = retractFun u := by
+  apply pω_ext
   intro p
   constructor
   · intro hp
@@ -713,22 +772,142 @@ theorem retractFun_idem (u : Pomega) : retractFun (retractFun u) = retractFun u 
   · intro hp
     exact theorem_1_2_ii (retractFun u) p hp
 
+theorem retractFun_monotone {u v : Pω} (h : Subset u v) :
+    Subset (retractFun u) (retractFun v) := by
+  intro p hp
+  obtain ⟨n, m, rfl, hm⟩ := hp
+  exact ⟨n, m, rfl, funOf_monotone_left h (e n) m hm⟩
+
+/-- Finite codes below `n` are among `0, …, n`. -/
+theorem exists_pair_of_retractFun {u : Pω} {p : Nat} (hp : retractFun u p) :
+    ∃ n m k, p = pairCode n m ∧ Subset (e k) (e n) ∧ u (pairCode k m) := by
+  obtain ⟨n, m, hp, hm⟩ := hp
+  obtain ⟨k, hk, hpair⟩ := hm
+  exact ⟨n, m, k, hp, hk, hpair⟩
+
+/-- **Scott continuity of the graph retraction.** Membership of `p` in
+    `graph(fun(u))` is witnessed by a single pair code already in `u`. -/
+theorem retractFun_isScottContinuous : IsScottContinuous retractFun := by
+  intro u p
+  constructor
+  · intro hp
+    obtain ⟨n, m, k, rfl, hk, hpair⟩ := exists_pair_of_retractFun hp
+    refine ⟨2 ^ pairCode k m, ?_, ?_⟩
+    · intro i hi
+      have : i = pairCode k m := (e_pow2 (pairCode k m) i).mp hi
+      exact this ▸ hpair
+    · refine ⟨n, m, rfl, ⟨k, hk, ?_⟩⟩
+      exact (e_pow2 (pairCode k m) (pairCode k m)).mpr rfl
+  · intro ⟨n, hn, hp⟩
+    exact retractFun_monotone hn p hp
+
+/- ----------------------------------------------------------------
+   `[Pω → Pω] ◃ Pω` — continuous maps retract onto `Pω`
+   ---------------------------------------------------------------- -/
+
+/-- Graph of a continuous endomap, as an element of `Pω`. -/
+def graphOf (f : [Pω → Pω]) : Pω := graph f.toFun
+
+/-- The continuous map coded by `u`. -/
+def contFunOf (u : Pω) : [Pω → Pω] where
+  toFun := funOf u
+  isContinuous :=
+    continuous_of_isScottContinuous (funOf_isScottContinuous u)
+
+/-- Open = finite character on graphs: `f ∈ U` iff some finite
+    `e n ⊆ graph f` already forces `U`. -/
+def IsFunOpen (U : ([Pω → Pω]) → Prop) : Prop :=
+  ∀ f, U f → ∃ n, Subset (e n) (graphOf f) ∧
+    ∀ g, Subset (e n) (graphOf g) → U g
+
+theorem isFunOpen_isUpper {U : ([Pω → Pω]) → Prop} (hU : IsFunOpen U)
+    {f g : [Pω → Pω]} (hf : U f) (hfg : Subset (graphOf f) (graphOf g)) : U g := by
+  obtain ⟨n, hn, hsub⟩ := hU f hf
+  exact hsub g (fun k hk => hfg k (hn k hk))
+
+/-- Scott topology on `[Pω → Pω]`, transported from graphs. -/
+def funSpaceTop : TopologicalSpace [Pω → Pω] where
+  isOpen := IsFunOpen
+  openEmpty := by
+    intro f hf
+    exact False.elim hf
+  openFull := by
+    intro _ _
+    exact ⟨0, fun k hk => (e_zero k hk).elim, fun _ _ => trivial⟩
+  openUnion := by
+    intro _ U hU f hf
+    obtain ⟨i, hi⟩ := hf
+    obtain ⟨n, hn, hsub⟩ := hU i f hi
+    exact ⟨n, hn, fun g hg => ⟨i, hsub g hg⟩⟩
+  openInter := by
+    intro U W hU hW f hf
+    obtain ⟨n, hn, hnU⟩ := hU f hf.1
+    obtain ⟨m, hm, hmW⟩ := hW f hf.2
+    refine ⟨n ||| m, e_or_of_subset hn hm, ?_⟩
+    intro g hg
+    exact ⟨hnU g (fun k hk => hg k (subset_e_or_left n m k hk)),
+           hmW g (fun k hk => hg k (subset_e_or_right n m k hk))⟩
+
+instance : Space [Pω → Pω] where
+  topology := funSpaceTop
+
+theorem graphOf_continuous :
+    funSpaceTop.continuousTo pωTop graphOf := by
+  intro V hV f hf
+  obtain ⟨n, hn, hsub⟩ := hV (graphOf f) hf
+  exact ⟨n, hn, fun g hg => hsub (graphOf g) hg⟩
+
+theorem graphOf_contFunOf (u : Pω) : graphOf (contFunOf u) = retractFun u :=
+  rfl
+
+theorem memOpen_fun_isFunOpen (n : Nat) :
+    IsFunOpen (fun f => Subset (e n) (graphOf f)) := by
+  intro f hf
+  exact ⟨n, hf, fun _ hg => hg⟩
+
+theorem contFunOf_continuous :
+    pωTop.continuousTo funSpaceTop contFunOf := by
+  intro U hU u hu
+  obtain ⟨n, hn, hsub⟩ := hU (contFunOf u) hu
+  have hpre : IsScottOpen (fun v => Subset (e n) (retractFun v)) := by
+    intro v hv
+    have hscott := retractFun_isScottContinuous
+    obtain ⟨k, hk, hkn⟩ := exists_e_cover_finite hscott hv
+    refine ⟨k, hk, ?_⟩
+    intro w hw
+    exact fun i hi => scottContinuous_monotone hscott hw i (hkn i hi)
+  obtain ⟨k, hk, hcov⟩ := hpre u (by simpa [graphOf_contFunOf] using hn)
+  refine ⟨k, hk, ?_⟩
+  intro v hv
+  exact hsub (contFunOf v) (by
+    simpa [graphOf_contFunOf] using hcov v hv)
+
+theorem contFunOf_graphOf (f : [Pω → Pω]) : contFunOf (graphOf f) = f := by
+  apply ContFun.ext
+  intro x
+  exact theorem_1_2_i (isScottContinuous_of_continuous f.isContinuous) x
+
+/-- **Scott 1976, Theorem 1.2.** Continuous endomaps of `Pω` retract
+    onto `Pω`, via `graph` and `fun`. -/
+theorem pω_retract : [Pω → Pω] ◃ Pω :=
+  ⟨graphOf, contFunOf, graphOf_continuous, contFunOf_continuous, contFunOf_graphOf⟩
+
 
 /- ----------------------------------------------------------------
    Least fixed points — Scott 1976, Theorem 1.4
    ---------------------------------------------------------------- -/
 
-def botElem : Pomega := fun _ => False
+def botElem : Pω := fun _ => False
 
-def iter (f : Pomega → Pomega) : Nat → Pomega
+def iter (f : Pω → Pω) : Nat → Pω
   | 0     => botElem
   | n + 1 => f (iter f n)
 
 /-- **Scott 1976, Theorem 1.4.** `fix(f) = ⋃ { f^n(∅) | n ∈ ω }`. -/
-def fix (f : Pomega → Pomega) : Pomega :=
+def fix (f : Pω → Pω) : Pω :=
   fun m => ∃ n, iter f n m
 
-theorem iter_subset_succ {f : Pomega → Pomega} (hf : IsScottContinuous f) :
+theorem iter_subset_succ {f : Pω → Pω} (hf : IsScottContinuous f) :
     ∀ n, Subset (iter f n) (iter f (n + 1)) := by
   intro n
   induction n with
@@ -738,13 +917,13 @@ theorem iter_subset_succ {f : Pomega → Pomega} (hf : IsScottContinuous f) :
   | succ n ih =>
     exact scottContinuous_monotone hf ih
 
-theorem iter_subset_of_le {f : Pomega → Pomega} (hf : IsScottContinuous f)
+theorem iter_subset_of_le {f : Pω → Pω} (hf : IsScottContinuous f)
     {i j : Nat} (h : i ≤ j) : Subset (iter f i) (iter f j) := by
   induction h with
   | refl => exact fun _ hx => hx
   | step _ ih => exact fun m hm => iter_subset_succ hf _ m (ih m hm)
 
-theorem exists_iter_cover {f : Pomega → Pomega} (hf : IsScottContinuous f)
+theorem exists_iter_cover {f : Pω → Pω} (hf : IsScottContinuous f)
     {n : Nat} (h : Subset (e n) (fix f)) :
     ∃ k, Subset (e n) (iter f k) := by
   have cover : ∀ B, (∀ i, i < B → e n i → ∃ k, iter f k i) →
@@ -775,7 +954,7 @@ theorem exists_iter_cover {f : Pomega → Pomega} (hf : IsScottContinuous f)
   obtain ⟨k, hk⟩ := cover n (fun i _ hbit => h i hbit)
   exact ⟨k, fun i hi => hk i (mem_e_lt hi) hi⟩
 
-theorem fix_is_fixed {f : Pomega → Pomega} (hf : IsScottContinuous f) :
+theorem fix_is_fixed {f : Pω → Pω} (hf : IsScottContinuous f) :
     ∀ m, f (fix f) m ↔ fix f m := by
   intro m
   constructor
@@ -793,8 +972,8 @@ theorem fix_is_fixed {f : Pomega → Pomega} (hf : IsScottContinuous f) :
       have hsub : Subset (iter f n) (fix f) := fun i hi => ⟨n, hi⟩
       exact scottContinuous_monotone hf hsub m hn
 
-theorem fix_least {f : Pomega → Pomega} (hf : IsScottContinuous f)
-    {x : Pomega} (hx : ∀ m, f x m ↔ x m) : Subset (fix f) x := by
+theorem fix_least {f : Pω → Pω} (hf : IsScottContinuous f)
+    {x : Pω} (hx : ∀ m, f x m ↔ x m) : Subset (fix f) x := by
   intro m hm
   obtain ⟨n, hn⟩ := hm
   have iter_sub : ∀ n, Subset (iter f n) x := by
@@ -807,7 +986,7 @@ theorem fix_least {f : Pomega → Pomega} (hf : IsScottContinuous f)
   exact iter_sub n m hn
 
 /-- **Scott 1976, Theorem 1.4.** Every continuous `f` has a least fixed point. -/
-theorem theorem_1_4 {f : Pomega → Pomega} (hf : IsScottContinuous f) :
+theorem theorem_1_4 {f : Pω → Pω} (hf : IsScottContinuous f) :
     (∀ m, f (fix f) m ↔ fix f m) ∧
       ∀ x, (∀ m, f x m ↔ x m) → Subset (fix f) x :=
   ⟨fix_is_fixed hf, fun _ hx => fix_least hf hx⟩
@@ -817,55 +996,55 @@ theorem theorem_1_4 {f : Pomega → Pomega} (hf : IsScottContinuous f) :
    A worked witness: `Nat → Prop` as Pω itself
    ---------------------------------------------------------------- -/
 
-theorem pomega_t0 (x y : Pomega)
-    (h : ∀ U, pomegaTop.isOpen U → (U x ↔ U y)) : x = y := by
-  apply pomega_ext
+theorem pω_t0 (x y : Pω)
+    (h : ∀ U, pωTop.isOpen U → (U x ↔ U y)) : x = y := by
+  apply pω_ext
   intro k
   exact h (fun z => z k) (memOpen_isScottOpen k)
 
-theorem pomega_elemCpt (n : Nat) :
-    pomegaTop.compact (fun x => pomegaTop.leq (e n) x) := by
+theorem pω_elemCpt (n : Nat) :
+    pωTop.compact (fun x => pωTop.leq (e n) x) := by
   intro ι U hU hcov
-  have hen : pomegaTop.leq (e n) (e n) :=
-    (pomega_leq_iff_subset (e n) (e n)).mpr (subset_e_self n)
+  have hen : pωTop.leq (e n) (e n) :=
+    (pω_leq_iff_subset (e n) (e n)).mpr (subset_e_self n)
   obtain ⟨i, hi⟩ := hcov (e n) hen
   refine ⟨1, fun _ => i, ?_⟩
   intro x hx
-  have hsub : Subset (e n) x := (pomega_leq_iff_subset (e n) x).mp hx
+  have hsub : Subset (e n) x := (pω_leq_iff_subset (e n) x).mp hx
   have hopen : IsScottOpen (U i) := hU i
   exact ⟨0, isScottOpen_isUpper hopen hi hsub⟩
 
-def pomegaFoundations : POmegaFoundations Pomega where
-  toTopologicalSpace := pomegaTop
-  t0 := pomega_t0
+def pωFoundations : PωFoundations Pω where
+  toTopologicalSpace := pωTop
+  t0 := pω_t0
   elem := e
   elemOpen := by
     intro n x hx
-    have : Subset (e n) x := (pomega_leq_iff_subset (e n) x).mp hx
+    have : Subset (e n) x := (pω_leq_iff_subset (e n) x).mp hx
     refine ⟨n, this, ?_⟩
     intro y hy
-    exact (pomega_leq_iff_subset (e n) y).mpr hy
-  elemCpt := pomega_elemCpt
+    exact (pω_leq_iff_subset (e n) y).mpr hy
+  elemCpt := pω_elemCpt
   elemGen := by
     intro U hU x hx
     obtain ⟨n, hn, hsub⟩ := hU x hx
-    refine ⟨n, (pomega_leq_iff_subset (e n) x).mpr hn, ?_⟩
+    refine ⟨n, (pω_leq_iff_subset (e n) x).mpr hn, ?_⟩
     intro y hy
-    exact hsub y ((pomega_leq_iff_subset (e n) y).mp hy)
+    exact hsub y ((pω_leq_iff_subset (e n) y).mp hy)
   elemCap := by
     intro m n
     refine ⟨m ||| n, ?_⟩
     intro x
     constructor
     · intro ⟨hm, hn⟩
-      have hm' : Subset (e m) x := (pomega_leq_iff_subset (e m) x).mp hm
-      have hn' : Subset (e n) x := (pomega_leq_iff_subset (e n) x).mp hn
-      exact (pomega_leq_iff_subset (e (m ||| n)) x).mpr (e_or_of_subset hm' hn')
+      have hm' : Subset (e m) x := (pω_leq_iff_subset (e m) x).mp hm
+      have hn' : Subset (e n) x := (pω_leq_iff_subset (e n) x).mp hn
+      exact (pω_leq_iff_subset (e (m ||| n)) x).mpr (e_or_of_subset hm' hn')
     · intro h
-      have h' : Subset (e (m ||| n)) x := (pomega_leq_iff_subset (e (m ||| n)) x).mp h
-      exact ⟨(pomega_leq_iff_subset (e m) x).mpr
+      have h' : Subset (e (m ||| n)) x := (pω_leq_iff_subset (e (m ||| n)) x).mp h
+      exact ⟨(pω_leq_iff_subset (e m) x).mpr
                (fun k hk => h' k (subset_e_or_left m n k hk)),
-             (pomega_leq_iff_subset (e n) x).mpr
+             (pω_leq_iff_subset (e n) x).mpr
                (fun k hk => h' k (subset_e_or_right m n k hk))⟩
   pairCode := pairCode
   pairInj := fun _ _ _ _ h => pairCode_inj h
@@ -877,7 +1056,7 @@ def pomegaFoundations : POmegaFoundations Pomega where
     exact theorem_1_2_i (isScottContinuous_of_continuous hf) x
   funGraph := by
     intro u
-    exact (pomega_leq_iff_subset u (graph (funOf u))).mpr (theorem_1_2_ii u)
+    exact (pω_leq_iff_subset u (graph (funOf u))).mpr (theorem_1_2_ii u)
   bot := botElem
   botAx := by
     intro U hU hbot x
@@ -888,7 +1067,7 @@ example : Subset botElem (e (2 ^ 0)) ∧ ¬ Subset (e (2 ^ 0)) botElem :=
   ⟨fun _ h => h.elim, fun h => h 0 ((e_pow2 0 0).mpr rfl)⟩
 
 /-- β-conversion on the identity graph. -/
-example (y : Pomega) : funOf (lam (fun z => z)) y = y :=
+example (y : Pω) : funOf (lam (fun z => z)) y = y :=
   beta (fun _ m =>
     ⟨fun hm => ⟨2 ^ m, fun i hi => ((e_pow2 m i).mp hi) ▸ hm,
                   (e_pow2 m m).mpr rfl⟩,
@@ -901,8 +1080,9 @@ example (y : Pomega) : funOf (lam (fun z => z)) y = y :=
 -- as functions `Nat → Prop`.
 #print axioms L1
 #print axioms L2
-#print axioms pomegaTop
+#print axioms pωTop
 #print axioms theorem_1_2_i
 #print axioms beta
 #print axioms theorem_1_4
-#print axioms pomegaFoundations
+#print axioms pωFoundations
+#print axioms pω_retract

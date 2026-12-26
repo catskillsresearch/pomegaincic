@@ -29,3 +29,10 @@ The development declares no user `axiom`, never opens `Classical`,
 and never uses `Classical.em`. The entire formalization is therefore
 free of `Classical.choice`. The \(P\omega\) witness reports only
 `[propext, Quot.sound]`; L1 and L2 depend on no axioms.
+
+Inside `POmegaInCIC.lean`, identifiers use Unicode `ω` (`Pω`, `pωTop`,
+`pωFoundations`, …). Continuous maps are written `[A → B]`, and the
+graph theorem is recorded as the continuous retraction
+`theorem pω_retract : [Pω → Pω] ◃ Pω`. The Lake library and file
+names stay ASCII (`POmegaInCIC`) so the package builds on every
+platform.

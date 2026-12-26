@@ -1,6 +1,6 @@
 # $P\omega$ in the Calculus of Inductive Constructions
 
-**Abstract.** Scott's graph model $P\omega$ (the complete lattice of subsets of $\omega$, with continuous functions coded by `graph` and `fun`) can be axiomatized in five layers: **L** (logic), **R** (inference), **S** (capped set theory), **O** (general point-set topology), **P** ($P\omega$-specific residue). This note states those axioms and 2 rules; then states Lean 4's kernel calculus (CIC); then gives a faithful deep embedding of L/R/S/O/P in CIC without Mathlib, without L3, without `Classical.choice`, and with the specialization order `⊑` recovered as a definition from open sets. The witness is $P\omega$ itself, realized as `Nat → Prop`. Companion artifact: `POmegaInCIC.lean` (standalone Lake package in this directory).
+**Abstract.** Scott's graph model $P\omega$ (the complete lattice of subsets of $\omega$, with continuous functions coded by `graph` and `fun`) can be axiomatized in five layers: **L** (logic), **R** (inference), **S** (capped set theory), **O** (general point-set topology), **P** ($P\omega$-specific residue). This note states those axioms and 2 rules; then states Lean 4's kernel calculus (CIC); then gives a faithful deep embedding of L/R/S/O/P in CIC without Mathlib, without L3, without `Classical.choice`, and with the specialization order `⊑` recovered as a definition from open sets. The witness is $P\omega$ itself, realized as `Nat → Prop`. Continuous endomaps are written `[Pω → Pω]`, and the graph theorem is the retraction `theorem pω_retract : [Pω → Pω] ◃ Pω`. Companion artifact: `POmegaInCIC.lean` (standalone Lake package in this directory).
 
 **Scope.** This is a tutorial exercise in foundational bookkeeping — how few principles suffice, and what each one costs when transcribed into a proof assistant. It is deliberately self-contained: no Mathlib dependency, no library to integrate with, and nothing here is intended as production formalization infrastructure. The note is the $P\omega$ counterpart of *D∞ in the Calculus of Inductive Constructions* (`lrsodincic`) and of the Agda note [HAL hal-05776306](https://hal.science/hal-05776306). Layers L, R, S and O follow the D∞ development, with L3 omitted because this $P\omega$ note does not need it. Layer D is replaced by Layer P.
 
@@ -89,7 +89,7 @@ Scott 1976 enumerates the finite subsets of $\omega$ by binary expansion: $k \in
 | **P1** | T0 (Kolmogorov) | `∀x∀y[(∀U(τ(U)→(x∈U↔y∈U))) → x=y]` | `⊑` antisymmetric |
 | **P2** | Scott basis of finite elements | countable family `e : ω → D`; each `↑e_n` is compact open; every open neighbourhood of `x` contains some `↑e_n ∋ x`; the family is closed under finite intersection | algebraicity of `⊑` |
 | **P3** | Diagonal pairing | `pair : ω → ω → ω` injective and surjective | elements of $P\omega$ may be read as graphs |
-| **P4** | Graph theorem | operations `graph` and `fun`; `fun(graph(f)) = f` for continuous `f`; `u ⊑ graph(fun(u))` | `[Pω →_c Pω]` retracts onto $P\omega$ |
+| **P4** | Graph theorem | operations `graph` and `fun`; `fun(graph(f)) = f` for continuous `f`; `u ⊑ graph(fun(u))` | `[Pω → Pω] ◃ Pω` |
 | **P5** | Generic bottom point | `∃⊥∈D ∀U(τ(U)∧⊥∈U → U=D)` | `⊑` pointed; `⊥ = ∅` |
 
 P1–P5 are independent of O. Given P2, Scott continuity of `f : D → D` is equivalent to topological continuity, and the characterization theorem (Scott 1976, Theorem 1.1) is a derived statement: `e_m ⊆ f(x)` if and only if some finite `e_n ⊆ x` already satisfies `e_m ⊆ f(e_n)`. The least-fixed-point theorem (Theorem 1.4) is likewise derived, from continuity and the chain `∅ ⊆ f(∅) ⊆ f²(∅) ⊆ ⋯`.
@@ -265,7 +265,7 @@ structure SetTheory where
   ⋯
 ```
 
-The practical difference is *when* the carrier gets chosen. `TopologicalSpace` is not a type on its own; you must say `TopologicalSpace Pomega`. `SetTheory` *is* a complete type on its own. The same distinction appears in the Agda sibling note: a record with the carrier as a parameter, versus a record with the carrier as a field. Classical reasoning, in that Agda development, is a hypothesis rather than a postulate. The Lean development omits L3, so it never opens `Classical`, and then reports by `#print axioms` whether a given theorem used `propext` or `Quot.sound`.
+The practical difference is *when* the carrier gets chosen. `TopologicalSpace` is not a type on its own; you must say `TopologicalSpace Pω`. `SetTheory` *is* a complete type on its own. The same distinction appears in the Agda sibling note: a record with the carrier as a parameter, versus a record with the carrier as a field. Classical reasoning, in that Agda development, is a hypothesis rather than a postulate. The Lean development omits L3, so it never opens `Classical`, and then reports by `#print axioms` whether a given theorem used `propext` or `Quot.sound`.
 
 **Strategy.** Each layer becomes a `structure` whose fields are exactly that layer's axioms, over abstract carriers. No `import Mathlib`. No `Classical.choice`. Existential set-theoretic axioms (S2, S3, S6) become **operations with characterizing laws**, so downstream proofs never need `Exists.choose`. Separation's schema becomes `sep : (V → Prop) → V → V`. The order `leq` is defined from `isOpen`, never re-declared as a primitive. On the witness, `leq` coincides with inclusion.
 
@@ -301,15 +301,15 @@ Subsets of `V` are predicates `V → Prop`. Membership is `mem : V → V → Pro
 | S1 Extensionality | `ext` |
 | S2 Pairing | `pair`, `pairAx` |
 | S3 Union | `union`, `unionAx` |
-| S4 Infinity | `omega0`, `infOmega` |
+| S4 Infinity | `ω0`, `infω` |
 | S5 Separation | `sep`, `sepAx` |
-| S6 Power(ω) | `powOmega`, `powOmegaAx` |
+| S6 Power(ω) | `powω`, `powωAx` |
 
-Derived (no new axioms): `sub`, `isInductive`, and **ω** via the Zermelo intersection trick on `omega0`:
+Derived (no new axioms): `sub`, `isInductive`, and **ω** via the Zermelo intersection trick on `ω0`:
 
 ```lean
-def omega : T.V :=
-  T.sep (fun z => ∀ I, T.sub I T.omega0 → T.isInductive I → T.mem z I) T.omega0
+def ω : T.V :=
+  T.sep (fun z => ∀ I, T.sub I T.ω0 → T.isInductive I → T.mem z I) T.ω0
 ```
 
 S6 is the single power-set application that produces the carrier of Layer P.
@@ -333,7 +333,7 @@ Derived definitions (no new axioms):
 | compact | finite subcover via `Fin n` (no Mathlib `Finset`) |
 | continuous | `continuous f := ∀ U, isOpen U → isOpen (fun x => U (f x))` |
 
-### Layer P — `POmegaFoundations D`
+### Layer P — `PωFoundations D`
 
 Extends `TopologicalSpace D`.
 
@@ -358,10 +358,10 @@ def e (n : Nat) : Nat → Prop := fun k => n.testBit k = true
 Open sets are those of finite character: `x ∈ U` if and only if some `e n ⊆ x` already lies in `U`. That is Scott's definition of the positive information topology, transcribed without a generated topology and without Mathlib.
 
 ```lean
-def IsScottOpen (U : Pomega → Prop) : Prop :=
+def IsScottOpen (U : Pω → Prop) : Prop :=
   ∀ x, U x → ∃ n, Subset (e n) x ∧ ∀ y, Subset (e n) y → U y
 
-def pomegaTop : TopologicalSpace Pomega where
+def pωTop : TopologicalSpace Pω where
   isOpen := IsScottOpen
   ⋯
 ```
@@ -383,12 +383,28 @@ Compactness has the same one-line shape as in the Sierpiński witness for D1–D
 The graph theorem is proved on the witness, not assumed:
 
 ```lean
-theorem theorem_1_2_i {f : Pomega → Pomega} (hf : IsScottContinuous f) :
+theorem theorem_1_2_i {f : Pω → Pω} (hf : IsScottContinuous f) :
     ∀ x, funOf (graph f) x = f x := ⋯
 
-theorem beta {τ : Pomega → Pomega} (hτ : IsScottContinuous τ) (y : Pomega) :
+theorem beta {τ : Pω → Pω} (hτ : IsScottContinuous τ) (y : Pω) :
     funOf (lam τ) y = τ y :=
   theorem_1_2_i hτ y
+```
+
+The same data give an explicit continuous retraction. A type equipped with a topology is a `Space`. Continuous maps are the structure `ContFun`, written `[A → B]`. The production `[ _ → _ ]` is separate from Lean's list brackets and instance binders. The predicate `A ◃ B` says that `A` is a continuous retract of `B`: there are continuous maps `s : A → B` and `r : B → A` with `r ∘ s = id`. On the witness, `[Pω → Pω]` carries the Scott topology of graphs, `graphOf` and `contFunOf` are continuous, and Theorem 1.2 (i) supplies the section-retraction equation:
+
+```lean
+/-- Continuous maps from `A` to `B`. -/
+structure ContFun (A B : Type) [Space A] [Space B] where
+  toFun : A → B
+  isContinuous :
+    (Space.topology (D := A)).continuousTo (Space.topology (D := B)) toFun
+
+infix:50 " ◃ " => IsContinuousRetract
+
+/-- Scott 1976, Theorem 1.2. Continuous endomaps of `Pω` retract onto `Pω`. -/
+theorem pω_retract : [Pω → Pω] ◃ Pω :=
+  ⟨graphOf, contFunOf, graphOf_continuous, contFunOf_continuous, contFunOf_graphOf⟩
 ```
 
 Scott continuity (`f(x) = ⋃ {f(e n) | e n ⊆ x}`) is equivalent to topological continuity. The hard direction of that equivalence, and the characterization theorem, need a finite covering lemma: if every bit of `e m` is realized at some finite approximation of `x`, the bits are realized together at one approximation. The lemma is proved by induction on a bound, combining existential witnesses into a `Prop`-valued goal. No Choice is used: `Exists` is eliminated into `Prop`, never into `Nat`.
@@ -396,10 +412,10 @@ Scott continuity (`f(x) = ⋃ {f(e n) | e n ⊆ x}`) is equivalent to topologica
 The least-fixed-point theorem is likewise a theorem of the witness:
 
 ```lean
-def fix (f : Pomega → Pomega) : Pomega :=
+def fix (f : Pω → Pω) : Pω :=
   fun m => ∃ n, iter f n m
 
-theorem theorem_1_4 {f : Pomega → Pomega} (hf : IsScottContinuous f) :
+theorem theorem_1_4 {f : Pω → Pω} (hf : IsScottContinuous f) :
     (∀ m, f (fix f) m ↔ fix f m) ∧
       ∀ x, (∀ m, f x m ↔ x m) → Subset (fix f) x := ⋯
 ```
@@ -413,11 +429,12 @@ Two things this witness settles.
 ```lean
 #print axioms L1                  -- does not depend on any axioms
 #print axioms L2                  -- does not depend on any axioms
-#print axioms pomegaTop           -- [propext, Quot.sound]
+#print axioms pωTop           -- [propext, Quot.sound]
 #print axioms theorem_1_2_i       -- [propext, Quot.sound]
 #print axioms beta                -- [propext, Quot.sound]
 #print axioms theorem_1_4         -- [propext, Quot.sound]
-#print axioms pomegaFoundations   -- [propext, Quot.sound]
+#print axioms pωFoundations   -- [propext, Quot.sound]
+#print axioms pω_retract          -- [propext, Quot.sound]
 ```
 
 `propext` and `Quot.sound` enter when two elements of $P\omega$ are identified as functions `Nat → Prop` (`funext`/`propext`). `Classical.choice` does not appear.
@@ -428,7 +445,7 @@ Two things this witness settles.
 |---|---|---|
 | Carrier in S | lives in $V_{\omega+2}$ after the tower | S6 itself: $\mathcal{P}(\omega)$ |
 | Residue beyond O | D1–D4: T0, sobriety, compact-open basis, bottom | P1–P5: T0, Scott basis, pairing, graph/fun, bottom |
-| Reflexivity | inverse limit of the tower $D_{n+1} = [D_n → D_n]$ | retraction `fun ∘ graph = id` on continuous maps |
+| Reflexivity | inverse limit of the tower $D_{n+1} = [D_n → D_n]$ | `[Pω → Pω] ◃ Pω` via `graph`/`fun` |
 | Witness in the note | Sierpiński space, a model of the residue | `Nat → Prop`, the model itself |
 | Classical cost of the witness | sobriety uses excluded middle | none; L3 is omitted, and the file never uses `Classical.choice` |
 
@@ -442,9 +459,9 @@ Two further refinements, stated constructively. First, Scott's published proofs 
 |---|---|---|
 | L | 6 schemas | kernel (L3 omitted) |
 | R | 2 rules | K4, K5 |
-| S | 6 | `SetTheory` (10 fields + derived `omega`) |
+| S | 6 | `SetTheory` (10 fields + derived `ω`) |
 | O | 3 | `TopologicalSpace` (4 fields + derived topology) |
-| P | 5 | `POmegaFoundations` (basis, pairing, graph/fun, bottom) |
+| P | 5 | `PωFoundations` (basis, pairing, graph/fun, bottom) |
 
 ### Mathlib idiom vs deep embedding: `structure` or `class`?
 
@@ -457,7 +474,7 @@ Every layer above is a `structure`. The deciding question is the same as in the 
 |---|---|---|
 | S — `SetTheory` | field `V` | `structure` |
 | O — `TopologicalSpace D` | parameter `D` | `class` |
-| P — `POmegaFoundations D` | parameter `D` | would be a mix of topology mixins plus data for the basis, pairing, and graph/fun |
+| P — `PωFoundations D` | parameter `D` | would be a mix of topology mixins plus data for the basis, pairing, and graph/fun |
 
 This document keeps `structure` for three reasons, parallel to the D∞ note and to the Agda sibling.
 
@@ -472,7 +489,7 @@ This document keeps `structure` for three reasons, parallel to the D∞ note and
 | Principle | LRSOP S | This embedding | Mathlib route |
 |---|---|---|---|
 | Choice | excluded | excluded (`Classical.choice` unused) | `Classical.choice` available |
-| Power set | only 𝒫(ω) | only `powOmega` | unrestricted `Set` |
+| Power set | only 𝒫(ω) | only `powω` | unrestricted `Set` |
 | Separation | Δ₀ schema | `V → Prop` on fixed `V` | `Set` comprehension |
 | P axioms | explicit | explicit structure fields (data) | `Prop` mixin classes + `.choose` |
 
