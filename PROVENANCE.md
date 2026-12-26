@@ -17,11 +17,15 @@ formalization of the same paper; this package does not import it. The
 point of the exercise is the bare-bones axiomatic transcription, not a
 second copy of that library.
 
-L, R, S and O are the layers of `lrsodincic`. S already stops at a
-single power-set application \(\mathcal{P}(\omega)\), which is exactly
-the set-theoretic budget \(P\omega\) needs.
+L, R, S and O follow the layers of `lrsodincic`, with L3 omitted
+because this \(P\omega\) development does not need classical
+contraposition. S already stops at a single power-set application
+\(\mathcal{P}(\omega)\), which is exactly the set-theoretic budget
+\(P\omega\) needs.
 
-Unlike `lrsodincic`, this package declares no user `axiom`. L3 is
-proved from `open Classical` / `Classical.em`, with that `open`
-scoped to the L3 section. The \(P\omega\) witness still reports only
-`[propext, Quot.sound]`.
+Unlike `lrsodincic`, this package does not need classical
+contraposition (L3), so L3 is omitted from the axiom presentation.
+The development declares no user `axiom`, never opens `Classical`,
+and never uses `Classical.em`. The entire formalization is therefore
+free of `Classical.choice`. The \(P\omega\) witness reports only
+`[propext, Quot.sound]`; L1 and L2 depend on no axioms.
