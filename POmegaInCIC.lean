@@ -17,8 +17,9 @@ Github:  https://github.com/catskillsresearch/pomegaincic/blob/main/POmegaInCIC.
    `Type u` hierarchy are STRONGER than S was built to be (S has no
    Choice, no Replacement beyond ω, and exactly one Power Set
    application — which is precisely 𝒫(ω) = Pω). Using them directly
-   would silently smuggle in content S forbids. So: no `import Mathlib`,
-   and `Classical.choice` is never invoked.
+   would silently smuggle in content S forbids. So: no `import Mathlib`.
+   `Classical.choice` is used only to recover L3 via `Classical.em`;
+   the remaining development, including the Pω witness, never invokes it.
    ================================================================ -/
 
 /- ----------------------------------------------------------------
@@ -26,17 +27,21 @@ Github:  https://github.com/catskillsresearch/pomegaincic/blob/main/POmegaInCIC.
 
    Inherent in CIC's kernel (typing rules K1–K7, definitional
    equality E1–E10) — EXCEPT L3 (classical contraposition), since bare
-   CIC is intuitionistic. We add the minimum needed to recover L3:
-   excluded middle as a single local axiom — NOT `Classical.choice`.
+   CIC is intuitionistic. L3 is recovered from Lean's excluded middle.
+   `open Classical` is scoped to this section so the rest of the file
+   does not pick up classical lemmas.
    ---------------------------------------------------------------- -/
 
-axiom lem : ∀ (p : Prop), p ∨ ¬p
+section L3Proof
+open Classical
 
 theorem L3 (p q : Prop) : (¬q → ¬p) → (p → q) := by
   intro h hp
-  cases lem q with
+  cases Classical.em q with
   | inl hq  => exact hq
   | inr hnq => exact absurd hp (h hnq)
+
+end L3Proof
 
 -- R1 (modus ponens) = function application; R2 (generalization) = λ-abstraction.
 
@@ -894,9 +899,10 @@ example (y : Pomega) : funOf (lam (fun z => z)) y = y :=
      fun ⟨_, hn, hmn⟩ => hn m hmn⟩) y
 
 -- Axiom audit. The concrete topology, continuity, graph/fun, β and the
--- least-fixed-point theorem are free of `lem` and of `Classical.choice`.
+-- least-fixed-point theorem are free of `Classical.choice`.
 -- `propext` and `Quot.sound` enter through `funext`/`propext` when a
 -- theorem identifies two elements of `Pω` as functions `Nat → Prop`.
+-- L3 uses `Classical.em`, hence `[propext, Classical.choice, Quot.sound]`.
 #print axioms pomegaTop
 #print axioms theorem_1_2_i
 #print axioms beta

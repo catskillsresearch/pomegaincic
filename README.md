@@ -9,12 +9,13 @@ functions coded by `graph` and `fun`) can be axiomatized in five layers:
 **L** (logic), **R** (inference), **S** (capped set theory), **O** (point-set
 topology), and **P** (\(P\omega\)-specific residue). This repository states those
 axioms and 2 rules, states Lean 4's kernel calculus, and gives a deep
-embedding of the layers in CIC without Mathlib and without
-`Classical.choice`. The specialization order \(\sqsubseteq\) is recovered
-from open sets and coincides with inclusion on the witness
-`Nat → Prop`. That witness is \(P\omega\) itself: it discharges Layer P and
-verifies the graph theorem, \(\beta\)-conversion, and the least-fixed-point
-theorem.
+embedding of the layers in CIC without Mathlib. L3 is recovered from
+`open Classical` / `Classical.em`. The \(P\omega\) witness, Scott topology,
+and Theorems 1.1/1.2/1.4 stay free of `Classical.choice`. The
+specialization order \(\sqsubseteq\) is recovered from open sets and
+coincides with inclusion on the witness `Nat → Prop`. That witness is
+\(P\omega\) itself: it discharges Layer P and verifies the graph theorem,
+\(\beta\)-conversion, and the least-fixed-point theorem.
 
 This repository is the \(P\omega\) counterpart of
 [`lrsodincic`](https://github.com/catskillsresearch/lrsodincic)

@@ -1,6 +1,6 @@
 # $P\omega$ in the Calculus of Inductive Constructions
 
-**Abstract.** Scott's graph model $P\omega$ (the complete lattice of subsets of $\omega$, with continuous functions coded by `graph` and `fun`) can be axiomatized in five layers: **L** (logic), **R** (inference), **S** (capped set theory), **O** (general point-set topology), **P** ($P\omega$-specific residue). This note states those axioms and 2 rules; then states Lean 4's kernel calculus (CIC); then gives a faithful deep embedding of L/R/S/O/P in CIC without Mathlib, without `Classical.choice`, and with the specialization order `⊑` recovered as a definition from open sets. The witness is $P\omega$ itself, realized as `Nat → Prop`. Companion artifact: `POmegaInCIC.lean` (standalone Lake package in this directory).
+**Abstract.** Scott's graph model $P\omega$ (the complete lattice of subsets of $\omega$, with continuous functions coded by `graph` and `fun`) can be axiomatized in five layers: **L** (logic), **R** (inference), **S** (capped set theory), **O** (general point-set topology), **P** ($P\omega$-specific residue). This note states those axioms and 2 rules; then states Lean 4's kernel calculus (CIC); then gives a faithful deep embedding of L/R/S/O/P in CIC without Mathlib, with L3 recovered from `Classical.em`, with the $P\omega$ witness free of `Classical.choice`, and with the specialization order `⊑` recovered as a definition from open sets. The witness is $P\omega$ itself, realized as `Nat → Prop`. Companion artifact: `POmegaInCIC.lean` (standalone Lake package in this directory).
 
 **Scope.** This is a tutorial exercise in foundational bookkeeping — how few principles suffice, and what each one costs when transcribed into a proof assistant. It is deliberately self-contained: no Mathlib dependency, no library to integrate with, and nothing here is intended as production formalization infrastructure. The note is the $P\omega$ counterpart of *D∞ in the Calculus of Inductive Constructions* (`lrsodincic`) and of the Agda note [HAL hal-05776306](https://hal.science/hal-05776306). Layers L, R, S and O are those of the D∞ development. Layer D is replaced by Layer P.
 
@@ -266,35 +266,38 @@ structure SetTheory where
   ⋯
 ```
 
-The practical difference is *when* the carrier gets chosen. `TopologicalSpace` is not a type on its own; you must say `TopologicalSpace Pomega`. `SetTheory` *is* a complete type on its own. The same distinction appears in the Agda sibling note: a record with the carrier as a parameter, versus a record with the carrier as a field. Classical reasoning, in that Agda development, is a hypothesis rather than a postulate. The Lean development keeps a single local `lem` for L3, as in `lrsodincic`, and then reports by `#print axioms` whether a given theorem actually used it.
+The practical difference is *when* the carrier gets chosen. `TopologicalSpace` is not a type on its own; you must say `TopologicalSpace Pomega`. `SetTheory` *is* a complete type on its own. The same distinction appears in the Agda sibling note: a record with the carrier as a parameter, versus a record with the carrier as a field. Classical reasoning, in that Agda development, is a hypothesis rather than a postulate. The Lean development recovers L3 from `open Classical` / `Classical.em`, with that `open` scoped to the L3 section, and then reports by `#print axioms` whether a given theorem actually used classical reasoning.
 
-**Strategy.** Each layer becomes a `structure` whose fields are exactly that layer's axioms, over abstract carriers. No `import Mathlib`. No `Classical.choice`. Existential set-theoretic axioms (S2, S3, S6) become **operations with characterizing laws**, so downstream proofs never need `Exists.choose`. Separation's schema becomes `sep : (V → Prop) → V → V`. The order `leq` is defined from `isOpen`, never re-declared as a primitive. On the witness, `leq` coincides with inclusion.
+**Strategy.** Each layer becomes a `structure` whose fields are exactly that layer's axioms, over abstract carriers. No `import Mathlib`. `Classical.choice` is used only for L3, via `Classical.em`. Existential set-theoretic axioms (S2, S3, S6) become **operations with characterizing laws**, so downstream proofs never need `Exists.choose`. Separation's schema becomes `sep : (V → Prop) → V → V`. The order `leq` is defined from `isOpen`, never re-declared as a primitive. On the witness, `leq` coincides with inclusion.
 
 **Artifact.** `POmegaInCIC.lean` in this directory (standalone Lake package; `lake build`).
 
 ### Layer L, R — logic and rules
 
-Bare CIC is intuitionistic; L3 (contraposition) is not built in. The embedding adds a local classical axiom weaker than full Choice:
+Bare CIC is intuitionistic; L3 (contraposition) is not built in. The embedding recovers L3 from Lean's excluded middle, with `open Classical` scoped to the L3 section:
 
 ```lean
-axiom lem : ∀ (p : Prop), p ∨ ¬p
+section L3Proof
+open Classical
 
 theorem L3 (p q : Prop) : (¬q → ¬p) → (p → q) := by
   intro h hp
-  cases lem q with
+  cases Classical.em q with
   | inl hq  => exact hq
   | inr hnq => exact absurd hp (h hnq)
+
+end L3Proof
 ```
 
 | LRSOP | CIC |
 |---|---|
 | L1, L2, L4, L5 | K3–K5, I1–I4 (`And`, `Or`, Pi = `∀`) |
-| L3 | derived from `lem` (not from `Classical.choice`) |
+| L3 | derived from `Classical.em` (`open Classical`, scoped to L3) |
 | L6, L7 | `Eq`, `Eq.refl`, `Eq.subst` / `Eq.rec` |
 | R1 | function application (K5) |
 | R2 | lambda abstraction (K4) |
 
-The Agda note treats excluded middle as an argument of the theorems that need it. That is the stricter bookkeeping. Here `lem` is present so that L3 is a theorem of the embedding, matching `lrsodincic`. The $P\omega$ witness below does not use `lem`.
+The Agda note treats excluded middle as an argument of the theorems that need it. That is the stricter bookkeeping. Here L3 is a theorem of the embedding, proved from `Classical.em`. The $P\omega$ witness below does not use `Classical.em` or `Classical.choice`.
 
 ### Layer S — `SetTheory`
 
@@ -412,7 +415,7 @@ Two things this witness settles.
 
 **Layer P pins down the graph model more tightly than D1–D4 pin down D∞.** A two-point space satisfies D1–D4. Layer P asks for a pairing of $\omega$ and a graph/fun retraction, so the Sierpiński space is no longer a model. The witness is $P\omega$ itself.
 
-**The classical frontier is empty on this witness.** T0 is proved from the membership opens `{z | k ∈ z}`, with no case split on an arbitrary predicate. Sobriety, which forced `lem` in the D∞ note, is not a field of Layer P. The claim is machine-checked:
+**The classical frontier is empty on this witness.** T0 is proved from the membership opens `{z | k ∈ z}`, with no case split on an arbitrary predicate. Sobriety, which forced excluded middle in the D∞ note, is not a field of Layer P. The claim is machine-checked:
 
 ```lean
 #print axioms pomegaTop           -- [propext, Quot.sound]
@@ -420,10 +423,10 @@ Two things this witness settles.
 #print axioms beta                -- [propext, Quot.sound]
 #print axioms theorem_1_4         -- [propext, Quot.sound]
 #print axioms pomegaFoundations   -- [propext, Quot.sound]
-#print axioms L3                  -- [lem]
+#print axioms L3                  -- [propext, Classical.choice, Quot.sound]
 ```
 
-`propext` and `Quot.sound` enter when two elements of $P\omega$ are identified as functions `Nat → Prop` (`funext`/`propext`). `lem` is used only for L3. `Classical.choice` does not appear.
+`propext` and `Quot.sound` enter when two elements of $P\omega$ are identified as functions `Nat → Prop` (`funext`/`propext`). `Classical.em` is used only for L3, so L3 reports `[propext, Classical.choice, Quot.sound]`. The witness itself does not use `Classical.choice`.
 
 ### Comparison with $D_∞$
 
@@ -433,17 +436,17 @@ Two things this witness settles.
 | Residue beyond O | D1–D4: T0, sobriety, compact-open basis, bottom | P1–P5: T0, Scott basis, pairing, graph/fun, bottom |
 | Reflexivity | inverse limit of the tower $D_{n+1} = [D_n → D_n]$ | retraction `fun ∘ graph = id` on continuous maps |
 | Witness in the note | Sierpiński space, a model of the residue | `Nat → Prop`, the model itself |
-| Classical cost of the witness | sobriety uses `lem` | none; `lem` stays localized to L3 |
+| Classical cost of the witness | sobriety uses excluded middle | none; `Classical.em` stays localized to L3 |
 
 Scott 1976 presents $P\omega$ as a complete lattice first, then equips it with the positive topology. The present note keeps the topology-first order of the D∞ development: `⊑` is specialization, and inclusion is recovered on the witness. That is a change of presentation, not of mathematics. Completeness of the lattice is not an extra axiom: arbitrary unions of predicates `Nat → Prop` are available in CIC, and directed unions of finite approximations are the content of P2.
 
-Two further refinements, stated constructively. First, Scott's published proofs of Theorems 1.1 and 1.4 freely collect finite families of witnessing codes; the Lean transcription does the same collection by induction, with the existential remaining in `Prop`. Second, the Mathlib-backed development in `scott1976` imports `Classical` topology and finite-set libraries; this note rebuilds only the fragment Layer P needs, from CIC and the local `lem`.
+Two further refinements, stated constructively. First, Scott's published proofs of Theorems 1.1 and 1.4 freely collect finite families of witnessing codes; the Lean transcription does the same collection by induction, with the existential remaining in `Prop`. Second, the Mathlib-backed development in `scott1976` imports `Classical` topology and finite-set libraries; this note rebuilds only the fragment Layer P needs, from CIC, with L3 recovered from `Classical.em`.
 
 ### Master correspondence
 
 | Layer | LRSOP count | CIC realization |
 |---|---|---|
-| L | 7 schemas | kernel + `lem` for L3 |
+| L | 7 schemas | kernel + `Classical.em` for L3 |
 | R | 2 rules | K4, K5 |
 | S | 6 | `SetTheory` (10 fields + derived `omega`) |
 | O | 3 | `TopologicalSpace` (4 fields + derived topology) |
@@ -474,12 +477,12 @@ This document keeps `structure` for three reasons, parallel to the D∞ note and
 
 | Principle | LRSOP S | This embedding | Mathlib route |
 |---|---|---|---|
-| Choice | excluded | excluded (`lem` only, not AX2) | `Classical.choice` available |
+| Choice | excluded | excluded on the witness (`Classical.em` only for L3) | `Classical.choice` available |
 | Power set | only 𝒫(ω) | only `powOmega` | unrestricted `Set` |
 | Separation | Δ₀ schema | `V → Prop` on fixed `V` | `Set` comprehension |
 | P axioms | explicit | explicit structure fields (data) | `Prop` mixin classes + `.choose` |
 
-The $P\omega$ witness measures where the line actually falls: the completed witness reports `[propext, Quot.sound]` — no `lem`, no `Classical.choice`.
+The $P\omega$ witness measures where the line actually falls: the completed witness reports `[propext, Quot.sound]` — no `Classical.choice`.
 
 ### Artifact availability
 
