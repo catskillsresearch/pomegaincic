@@ -1,0 +1,24 @@
+# Lake / Lean
+.lake/
+
+# Python
+__pycache__/
+*.pyc
+
+# Generated TeX (the PDF is the committed deliverable)
+POmegaInCIC.tex
+
+# arXiv submission bundle (scripts/package_arxiv_submit.sh)
+dist/
+00README.json
+
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.toc
+*.lof
+*.synctex.gz
+texput.log
