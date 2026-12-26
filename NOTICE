@@ -1,0 +1,36 @@
+POmegaInCIC
+Copyright 2026 Lars Warren Ericson
+
+This product is licensed under the Apache License, Version 2.0.
+See the file LICENSE for the full text.
+
+This repository is a P(ω) counterpart of
+https://github.com/catskillsresearch/lrsodincic
+(L/R/S/O/D in Lean 4 CIC, Apache License 2.0). Layers L, R, S and O
+are transcribed from that development; Layer P replaces Layer D.
+
+-----------------------------------------------------------------------------
+Third-party notices
+-----------------------------------------------------------------------------
+
+Lean 4
+Copyright (c) Lean FRO, LLC
+Licensed under the Apache License, Version 2.0.
+https://github.com/leanprover/lean4
+The Lean toolchain pin is lean-toolchain (leanprover/lean4:v4.30.0).
+
+PDF build preamble
+scripts/tex_preamble_arxiv.tex is adapted from
+https://github.com/catskillsresearch/lrsodincic/blob/main/scripts/tex_preamble_arxiv.tex
+(Apache License 2.0). The listings literate table and unicode declarations
+originated in that file; extra glyphs used only by this note are added by
+build_pdf.py.
+
+build_pdf.py is adapted from the lrsodincic PDF pipeline
+(Apache License 2.0).
+
+Scott 1976
+Dana Scott, Data Types as Lattices, SIAM Journal on Computing 5 (1976).
+The P(ω) definitions, graph/fun combinators, and Theorems 1.1–1.4 follow
+that paper as transcribed in
+https://github.com/catskillsresearch/scott1976

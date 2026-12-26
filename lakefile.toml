@@ -1,0 +1,13 @@
+name = "POmegaInCIC"
+version = "0.1.0"
+keywords = ["foundations", "domain-theory", "scott", "pomega", "lean4"]
+defaultTargets = ["POmegaInCIC"]
+
+# Standalone thought exercise: no Mathlib, no scott1976 as a dependency.
+
+[leanOptions]
+pp.unicode.fun = true
+relaxedAutoImplicit = true
+
+[[lean_lib]]
+name = "POmegaInCIC"
