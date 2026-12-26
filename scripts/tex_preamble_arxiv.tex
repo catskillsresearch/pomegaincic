@@ -159,7 +159,45 @@
     {⟶}{{\ensuremath{\longrightarrow}}}2
     {⟷}{{\ensuremath{\longleftrightarrow}}}2
     {⟹}{{\ensuremath{\Longrightarrow}}}2
+    {◃}{{\ensuremath{\triangleleft}}}1
 }
+
+% Lean 4 highlighting for fenced snippets and the appendix listing.
+% Keywords, comments, strings, types, and tactics stay readable in print;
+% Unicode operators continue to go through the `literate` table above.
+\lstdefinelanguage{Lean4}{
+  morekeywords={
+    theorem,lemma,def,abbrev,structure,class,instance,inductive,axiom,
+    example,section,namespace,end,where,by,fun,match,with,let,in,have,
+    show,exact,intro,intros,apply,refine,notation,infix,infixl,infixr,
+    scoped,open,import,module,public,private,protected,mutual,variable,
+    universe,universes,set_option,attribute,macro,macro_rules,syntax,
+    elab,deriving,extends,do,return,if,then,else,from,calc,suffices,
+    exists,forall,Prop,Type,Sort
+  },
+  morekeywords=[2]{
+    Nat,Bool,True,False,List,Option,And,Or,Eq,ContFun,Space,
+    TopologicalSpace,SetTheory,IsScottOpen,IsScottContinuous,
+    IsFunOpen,IsContinuousRetract
+  },
+  morekeywords=[3]{
+    simp,simpa,rw,rwa,cases,induction,obtain,constructor,constructors,
+    rfl,decide,subst,change,specialize,revert,clear,rename_i,assumption,
+    contradiction,trivial,exfalso,left,right,use,existsi,repeat,first,
+    try,all_goals,any_goals,focus,case,next,done,skip,omega,decide,
+    native_decide,funext,propext,congr,convert,trans,symm,calc
+  },
+  morecomment=[l]{--},
+  morecomment=[s]{/-}{-/},
+  morestring=[b]{"},
+  sensitive=true,
+  keywordstyle=\color{blue!65!black}\bfseries,
+  keywordstyle=[2]\color{teal!60!black}\bfseries,
+  keywordstyle=[3]\color{violet!70!black},
+  commentstyle=\color{green!40!black}\itshape,
+  stringstyle=\color{red!55!black},
+}
+
 \lstset{style=leanbox}
 
 % --- Unicode used in the prose (pdfLaTeX needs every non-ASCII glyph declared) ---
@@ -273,6 +311,7 @@
 \newunicodechar{⟸}{\ensuremath{\Longleftarrow}}
 \newunicodechar{⨅}{\ensuremath{\bigcap}}
 \newunicodechar{◁}{\ensuremath{\triangleleft}}
+\newunicodechar{◃}{\ensuremath{\triangleleft}}
 \newunicodechar{▸}{\ensuremath{\blacktriangleright}}
 \newunicodechar{𝓕}{\ensuremath{\mathcal{F}}}
 \newunicodechar{─}{\-}

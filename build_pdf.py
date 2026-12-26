@@ -53,6 +53,8 @@ EXTRA_LITERATE = r"""    {ï}{{\"{i}}}1
     {½}{{\ensuremath{\tfrac{1}{2}}}}1
     {∣}{{\ensuremath{\mid}}}1
     {⊈}{{\ensuremath{\nsubseteq}}}1
+    {◃}{{\ensuremath{\triangleleft}}}1
+    {…}{{\ldots}}1
 """
 
 EXTRA_UNICODECHAR = r"""
@@ -74,33 +76,49 @@ EXTRA_UNICODECHAR = r"""
 \newunicodechar{½}{\ensuremath{\tfrac{1}{2}}}
 \newunicodechar{∣}{\ensuremath{\mid}}
 \newunicodechar{⊈}{\ensuremath{\nsubseteq}}
+\newunicodechar{◃}{\ensuremath{\triangleleft}}
 \newunicodechar{²}{\textsuperscript{2}}
 \newunicodechar{¹}{\textsuperscript{1}}
 """
 
 
-FENCE_RE = re.compile(r"^```[^\n]*\n(.*?)^```[ \t]*$", re.M | re.S)
+FENCE_RE = re.compile(r"^```([^\n]*)\n(.*?)^```[ \t]*$", re.M | re.S)
 PLACEHOLDER = "POMEGACODEBLOCK{}ENDBLOCK"
+LEAN_LANGS = {"lean", "lean4"}
 
 
-def extract_fences(md: str) -> tuple[str, list[str]]:
+def extract_fences(md: str) -> tuple[str, list[tuple[str, str]]]:
     """Pull fenced code out before pandoc sees it.
 
     Code goes straight into `lstlisting`, so the leanbox `literate` table renders
-    the Lean glyphs and pandoc never gets a chance to escape or highlight them.
+    the Lean glyphs and pandoc never gets a chance to escape them. Lean fences
+    (` ```lean `) are tagged so `splice_fences` can turn on Lean 4 highlighting.
     """
-    blocks: list[str] = []
+    blocks: list[tuple[str, str]] = []
 
     def take(match: re.Match[str]) -> str:
-        blocks.append(match.group(1).rstrip("\n"))
+        lang = match.group(1).strip().lower()
+        blocks.append((lang, match.group(2).rstrip("\n")))
         return PLACEHOLDER.format(len(blocks) - 1)
 
     return FENCE_RE.sub(take, md), blocks
 
 
-def splice_fences(latex: str, blocks: list[str]) -> str:
-    for i, code in enumerate(blocks):
-        listing = "\\begin{lstlisting}\n" + code + "\n\\end{lstlisting}"
+def listing_options(lang: str) -> str:
+    if lang in LEAN_LANGS:
+        return "[language=Lean4]"
+    return ""
+
+
+def splice_fences(latex: str, blocks: list[tuple[str, str]]) -> str:
+    for i, (lang, code) in enumerate(blocks):
+        listing = (
+            "\\begin{lstlisting}"
+            + listing_options(lang)
+            + "\n"
+            + code
+            + "\n\\end{lstlisting}"
+        )
         token = PLACEHOLDER.format(i)
         if token not in latex:
             raise RuntimeError(f"code placeholder {i} vanished during conversion")
@@ -209,7 +227,7 @@ def listing_block(path: Path, caption: str) -> str:
             "",
             f"{caption} ({n_lines} lines).",
             "",
-            r"\lstinputlisting{" + rel + "}",
+            r"\lstinputlisting[language=Lean4]{" + rel + "}",
         ]
     )
 

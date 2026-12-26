@@ -16,8 +16,9 @@ D∞ sobriety argument. The entire formalization is free of
 `Classical.choice`. The specialization order \(\sqsubseteq\) is
 recovered from open sets and coincides with inclusion on the witness
 `Nat → Prop`. That witness is \(P\omega\) itself: it discharges Layer P
-and verifies the graph theorem, \(\beta\)-conversion, and the
-least-fixed-point theorem.
+and verifies the graph theorem, \(\beta\)-conversion, the
+least-fixed-point theorem, and the continuous retraction
+`[Pω → Pω] ◃ Pω`.
 
 This repository is the \(P\omega\) counterpart of
 [`lrsodincic`](https://github.com/catskillsresearch/lrsodincic)
@@ -56,6 +57,14 @@ lake build
 
 Open `POmegaInCIC.lean` in this repository so the Lean server uses this
 package's `lakefile.toml`.
+
+The file writes Scott's carrier as `Pω`. Continuous maps use the
+notation `[A → B]`, and a continuous retraction is the infix `◃`:
+
+```lean
+theorem pω_retract : [Pω → Pω] ◃ Pω :=
+  ⟨graphOf, contFunOf, graphOf_continuous, contFunOf_continuous, contFunOf_graphOf⟩
+```
 
 ## Build the paper
 
