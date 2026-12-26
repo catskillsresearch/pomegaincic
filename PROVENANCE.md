@@ -20,3 +20,8 @@ second copy of that library.
 L, R, S and O are the layers of `lrsodincic`. S already stops at a
 single power-set application \(\mathcal{P}(\omega)\), which is exactly
 the set-theoretic budget \(P\omega\) needs.
+
+Unlike `lrsodincic`, this package declares no user `axiom`. L3 is
+proved from `open Classical` / `Classical.em`, with that `open`
+scoped to the L3 section. The \(P\omega\) witness still reports only
+`[propext, Quot.sound]`.
