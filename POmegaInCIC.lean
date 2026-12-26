@@ -13,35 +13,31 @@ Github:  https://github.com/catskillsresearch/pomegaincic/blob/main/POmegaInCIC.
 
    Strategy: a DEEP EMBEDDING. Each layer is a `structure` whose
    fields are exactly the axioms of that layer, over an abstract
-   carrier. Lean's ambient `Set`, `Classical.choice`, and unbounded
+   carrier. Lean's ambient `Set`, choice, and unbounded
    `Type u` hierarchy are STRONGER than S was built to be (S has no
    Choice, no Replacement beyond ω, and exactly one Power Set
    application — which is precisely 𝒫(ω) = Pω). Using them directly
-   would silently smuggle in content S forbids. So: no `import Mathlib`.
-   `Classical.choice` is used only to recover L3 via `Classical.em`;
-   the remaining development, including the Pω witness, never invokes it.
+   would silently smuggle in content S forbids. So: no `import Mathlib`,
+   and choice is never invoked.
    ================================================================ -/
 
 /- ----------------------------------------------------------------
    L, R — Logic and inference rules
 
    Inherent in CIC's kernel (typing rules K1–K7, definitional
-   equality E1–E10) — EXCEPT L3 (classical contraposition), since bare
-   CIC is intuitionistic. L3 is recovered from Lean's excluded middle.
-   `open Classical` is scoped to this section so the rest of the file
-   does not pick up classical lemmas.
+   equality E1–E10). Bare CIC is intuitionistic. This Pω development
+   does not need classical contraposition (L3), so Layer L/R stays
+   inside the kernel: L1 and L2 are the usual Pi combinators, and
+   R1 is function application.
    ---------------------------------------------------------------- -/
 
-section L3Proof
-open Classical
+-- L1: φ → (ψ → φ)
+theorem L1 (p q : Prop) : p → (q → p) :=
+  fun hp _ => hp
 
-theorem L3 (p q : Prop) : (¬q → ¬p) → (p → q) := by
-  intro h hp
-  cases Classical.em q with
-  | inl hq  => exact hq
-  | inr hnq => exact absurd hp (h hnq)
-
-end L3Proof
+-- L2: (φ → (ψ → χ)) → ((φ → ψ) → (φ → χ))
+theorem L2 (p q r : Prop) : (p → (q → r)) → ((p → q) → (p → r)) :=
+  fun hpqr hpq hp => hpqr hp (hpq hp)
 
 -- R1 (modus ponens) = function application; R2 (generalization) = λ-abstraction.
 
@@ -898,14 +894,15 @@ example (y : Pomega) : funOf (lam (fun z => z)) y = y :=
                   (e_pow2 m m).mpr rfl⟩,
      fun ⟨_, hn, hmn⟩ => hn m hmn⟩) y
 
--- Axiom audit. The concrete topology, continuity, graph/fun, β and the
--- least-fixed-point theorem are free of `Classical.choice`.
--- `propext` and `Quot.sound` enter through `funext`/`propext` when a
--- theorem identifies two elements of `Pω` as functions `Nat → Prop`.
--- L3 uses `Classical.em`, hence `[propext, Classical.choice, Quot.sound]`.
+-- Axiom audit. L1 and L2 are axiom-free. The concrete topology,
+-- continuity, graph/fun, β and the least-fixed-point theorem depend
+-- only on `propext` and `Quot.sound`. Those two enter through
+-- `funext`/`propext` when a theorem identifies two elements of `Pω`
+-- as functions `Nat → Prop`.
+#print axioms L1
+#print axioms L2
 #print axioms pomegaTop
 #print axioms theorem_1_2_i
 #print axioms beta
 #print axioms theorem_1_4
 #print axioms pomegaFoundations
-#print axioms L3
