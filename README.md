@@ -44,7 +44,7 @@ ORCID, Catskills Research Company, and the GitHub URL.
 ## Build the Lean
 
 Requires [elan](https://github.com/leanprover/elan) (or an equivalent Lean 4
-install). The pin is `leanprover/lean4:v4.30.0`. There is no Mathlib
+install). The pin is `leanprover/lean4:v4.36.0-rc2`. There is no Mathlib
 dependency.
 
 ```bash

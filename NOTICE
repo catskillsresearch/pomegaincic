@@ -17,7 +17,7 @@ Lean 4
 Copyright (c) Lean FRO, LLC
 Licensed under the Apache License, Version 2.0.
 https://github.com/leanprover/lean4
-The Lean toolchain pin is lean-toolchain (leanprover/lean4:v4.30.0).
+The Lean toolchain pin is lean-toolchain (leanprover/lean4:v4.36.0-rc2).
 
 PDF build preamble
 scripts/tex_preamble_arxiv.tex is adapted from
